@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tea Party 物販</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:1.5rem 1rem 3rem}
+.header{text-align:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid #e0e0d8}
+.header h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.header p{font-size:13px;color:#666}
+.test-banner{background:#fff8e6;border:1px solid #f5c842;border-radius:8px;padding:8px 12px;font-size:12px;color:#b07d00;margin-bottom:1.5rem;text-align:center;display:none}
+.section{margin-bottom:2rem;background:#fff;border-radius:12px;padding:1rem 1.25rem}
+.section-title{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:1rem;padding-bottom:6px;border-bottom:1px solid #f0f0e8}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f0f0e8}
+.item:last-child{border-bottom:none}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:14px;color:#1a1a1a}
+.item-sub{font-size:12px;color:#888;margin-top:2px}
+.item-sold{font-size:12px;color:#cc3333;margin-top:2px}
+.item-stock-low{font-size:12px;color:#b07d00;margin-top:2px}
+.item-soldout .item-name{color:#bbb;text-decoration:line-through}
+.controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.qbtn{width:30px;height:30px;border-radius:50%;border:1px solid #d0d0c8;background:#fff;color:#1a1a1a;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s;line-height:1}
+.qbtn:hover{background:#f5f5f0}
+.qbtn:disabled{opacity:0.3;cursor:default}
+.qnum{font-size:15px;font-weight:500;min-width:22px;text-align:center}
+.note{font-size:12px;color:#666;margin-top:8px;padding:8px 10px;background:#f5f5f0;border-radius:8px}
+.warn{font-size:12px;color:#cc3333;margin-top:6px;padding:6px 10px;background:#fff0f0;border-radius:8px;display:none}
+.summary{background:#fff;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.srow{display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:6px}
+.stotal{display:flex;justify-content:space-between;font-size:18px;font-weight:500;padding-top:10px;border-top:1px solid #e0e0d8;margin-top:4px}
+.test-check-wrap{display:flex;align-items:center;gap:8px;margin-bottom:1rem;padding:10px 12px;background:#fff8e6;border-radius:8px;display:none}
+.test-check-wrap label{font-size:13px;color:#b07d00;cursor:pointer}
+.test-check-wrap input{width:16px;height:16px;cursor:pointer}
+.btn-primary{width:100%;padding:14px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;transition:opacity 0.15s}
+.btn-primary:hover{opacity:0.85}
+.btn-primary:disabled{opacity:0.3;cursor:default}
+.btn-secondary{width:100%;padding:11px;background:#fff;color:#666;border:1px solid #d0d0c8;border-radius:12px;font-size:14px;cursor:pointer;transition:background 0.15s;margin-top:10px}
+.btn-secondary:hover{background:#f5f5f0}
+.complete{display:none;text-align:center;padding:2rem 1rem 3rem}
+.rcpt-no{font-size:56px;font-weight:500;margin:0.5rem 0}
+.rcpt-total{font-size:20px;color:#666;margin-bottom:1.5rem}
+.rcpt-test{display:inline-block;font-size:11px;background:#fff8e6;color:#b07d00;border-radius:6px;padding:3px 10px;margin-bottom:1rem}
+.rcpt-items{text-align:left;background:#f5f5f0;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.rcpt-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:#666;border-bottom:1px solid #e8e8e0}
+.rcpt-row:last-child{border-bottom:none}
+.rcpt-note{font-size:12px;color:#888;margin-bottom:1.5rem}
+.sending{font-size:13px;color:#888;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="form-screen">
+    <div class="header">
+      <h1>Tea Party 物販</h1>
+      <p>ご希望の商品と数量をお選びください</p>
+    </div>
+    <div class="test-banner" id="test-banner">テストモードで動作中 — この注文はスプレッドシートに「TEST」として記録されます</div>
+
+    <div class="section">
+      <div class="section-title">お礼状　各100円</div>
+      <div id="items-orei"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">千社札　2枚1組 500円</div>
+      <div class="note">千社札は2枚1組です。合計枚数が偶数になるようにご選択ください</div>
+      <div class="warn" id="sensha-warn">千社札の合計枚数が奇数です。偶数に調整してください。</div>
+      <div id="items-sensha"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">チケット袋　各250円</div>
+      <div id="items-bag"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">クリアファイル　700円</div>
+      <div id="items-clear"></div>
+    </div>
+
+    <div class="summary">
+      <div id="srows"></div>
+      <div class="stotal"><span>合計</span><span id="total-price">¥0</span></div>
+    </div>
+
+    <div class="test-check-wrap" id="test-check-wrap">
+      <input type="checkbox" id="is-test" checked />
+      <label for="is-test">テスト入力としてスプレッドシートに記録する</label>
+    </div>
+
+    <button class="btn-primary" id="submit-btn" disabled>注文を確定する</button>
+  </div>
+
+  <div class="complete" id="complete-screen">
+    <p style="font-size:13px;color:#888">受付番号</p>
+    <div class="rcpt-no" id="rcpt-no"></div>
+    <div class="rcpt-total" id="rcpt-total"></div>
+    <div id="rcpt-test-badge"></div>
+    <div class="rcpt-items" id="rcpt-items"></div>
+    <p class="rcpt-note">この画面をスタッフにお見せください</p>
+    <button class="btn-secondary" id="edit-btn">注文を修正する</button>
+    <button class="btn-secondary" id="reset-btn" style="margin-top:6px">最初に戻る（新規注文）</button>
+  </div>
+</div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbz0majNfzHKcdZBWB0CnRadNO-GB33ouNRz6G7gqXI9LwvpZ8l-fkZehOF8Y49kC46T0w/exec';
+const INITIAL_STOCK = 50;
+const isTestMode = new URLSearchParams(location.search).has('test');
+
+if(isTestMode){
+  document.getElementById('test-banner').style.display='block';
+  const tw = document.getElementById('test-check-wrap');
+  tw.style.display='flex';
+}
+
+const products = {
+  orei:[
+    {id:1,name:'お礼状①',price:100,soldOut:true},
+    {id:2,name:'お礼状②',price:100,soldOut:true},
+    {id:3,name:'お礼状③',price:100},
+    {id:4,name:'お礼状④',price:100},
+    {id:5,name:'お礼状⑤',price:100},
+    {id:6,name:'お礼状⑥',price:100},
+    {id:7,name:'お礼状⑦',price:100},
+    {id:8,name:'お礼状⑧',price:100},
+    {id:9,name:'お礼状⑨',price:100},
+    {id:10,name:'お礼状⑩',price:100},
+    {id:11,name:'お礼状⑪',price:100},
+    {id:12,name:'お礼状⑫',price:100},
+    {id:13,name:'お礼状⑬',price:100},
+  ],
+  sensha:[
+    {id:14,name:'千社札⑭',price:0},
+    {id:15,name:'千社札⑮',price:0},
+    {id:16,name:'千社札⑯',price:0},
+    {id:17,name:'千社札⑰',price:0},
+    {id:18,name:'千社札⑱',price:0},
+    {id:19,name:'千社札⑲',price:0},
+    {id:20,name:'千社札⑳',price:0},
+    {id:21,name:'千社札㉑',price:0},
+  ],
+  bag:[
+    {id:22,name:'チケット袋㉒',price:250},
+    {id:23,name:'チケット袋㉓',price:250,soldOut:true},
+  ],
+  clear:[
+    {id:24,name:'クリアファイル㉔',price:700},
+  ]
+};
+
+const stock={};
+const qty={};
+const allProducts=[...products.orei,...products.sensha,...products.bag,...products.clear];
+allProducts.forEach(p=>{stock[p.id]=p.soldOut?0:INITIAL_STOCK;qty[p.id]=0;});
+
+function renderSection(containerId,items){
+  const el=document.getElementById(containerId);
+  el.innerHTML='';
+  items.forEach(p=>{
+    const disabled=p.soldOut||stock[p.id]===0;
+    const div=document.createElement('div');
+    div.className='item'+(disabled?' item-soldout':'');
+    div.id='item-row-'+p.id;
+    let subHtml='';
+    if(disabled){subHtml='<div class="item-sold">現在販売しておりません</div>';}
+    else if(p.id>=14&&p.id<=21){subHtml='<div class="item-sub">枚数を入力（合計偶数になるように）</div>';}
+    else{subHtml=`<div class="item-sub">¥${p.price.toLocaleString()}</div>`;}
+    div.innerHTML=`
+      <div class="item-info">
+        <div class="item-name">${p.name}</div>
+        ${subHtml}
+        <div id="stock-label-${p.id}"></div>
+      </div>
+      <div class="controls">
+        <button class="qbtn" data-id="${p.id}" data-dir="-1" ${disabled?'disabled':''}>−</button>
+        <span class="qnum" id="qty-${p.id}">0</span>
+        <button class="qbtn" data-id="${p.id}" data-dir="1" ${disabled?'disabled':''}>+</button>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+renderSection('items-orei',products.orei);
+renderSection('items-sensha',products.sensha);
+renderSection('items-bag',products.bag);
+renderSection('items-clear',products.clear);
+
+function senshaTotalQty(){return products.sensha.reduce((s,p)=>s+qty[p.id],0);}
+function senshaTotalPrice(){return Math.floor(senshaTotalQty()/2)*500;}
+function calcTotal(){
+  let t=0;
+  products.orei.forEach(p=>{t+=qty[p.id]*p.price;});
+  t+=senshaTotalPrice();
+  products.bag.forEach(p=>{t+=qty[p.id]*p.price;});
+  products.clear.forEach(p=>{t+=qty[p.id]*p.price;});
+  return t;
+}
+
+function updateUI(){
+  const st=senshaTotalQty();
+  const isOdd=st>0&&st%2!==0;
+  document.getElementById('sensha-warn').style.display=isOdd?'block':'none';
+  const rows=[];
+  products.orei.forEach(p=>{if(qty[p.id]>0)rows.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  if(st>0){const pairs=Math.floor(st/2);rows.push([`千社札 ${st}枚（${pairs}組）`,`¥${senshaTotalPrice().toLocaleString()}`]);}
+  products.bag.forEach(p=>{if(qty[p.id]>0)rows.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  products.clear.forEach(p=>{if(qty[p.id]>0)rows.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  document.getElementById('srows').innerHTML=rows.map(([a,b])=>`<div class="srow"><span>${a}</span><span>${b}</span></div>`).join('');
+  document.getElementById('total-price').textContent='¥'+calcTotal().toLocaleString();
+  const hasOrder=Object.values(qty).some(v=>v>0);
+  document.getElementById('submit-btn').disabled=!hasOrder||isOdd;
+}
+
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('.qbtn');
+  if(!btn)return;
+  const id=parseInt(btn.dataset.id);
+  const dir=parseInt(btn.dataset.dir);
+  qty[id]=Math.max(0,Math.min(stock[id],qty[id]+dir));
+  document.getElementById('qty-'+id).textContent=qty[id];
+  updateUI();
+});
+
+let receiptCount=0;
+let lastOrderQty=null;
+
+function buildLines(){
+  const st=senshaTotalQty();
+  const lines=[];
+  products.orei.forEach(p=>{if(qty[p.id]>0)lines.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  if(st>0){const pairs=Math.floor(st/2);lines.push([`千社札 ${st}枚（${pairs}組）`,`¥${senshaTotalPrice().toLocaleString()}`]);}
+  products.bag.forEach(p=>{if(qty[p.id]>0)lines.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  products.clear.forEach(p=>{if(qty[p.id]>0)lines.push([`${p.name} × ${qty[p.id]}枚`,`¥${(qty[p.id]*p.price).toLocaleString()}`]);});
+  return lines;
+}
+
+async function sendToGAS(orderData){
+  try{
+    await fetch(GAS_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(orderData)});
+  }catch(e){console.error('GAS送信エラー',e);}
+}
+
+document.getElementById('submit-btn').addEventListener('click',async()=>{
+  document.getElementById('submit-btn').disabled=true;
+  receiptCount++;
+  const num=String(receiptCount).padStart(3,'0');
+  const total=calcTotal();
+  const isTest=isTestMode&&document.getElementById('is-test').checked;
+  const lines=buildLines();
+  lastOrderQty={...qty};
+
+  allProducts.forEach(p=>{
+    if(qty[p.id]>0&&!p.soldOut){
+      stock[p.id]=Math.max(0,stock[p.id]-qty[p.id]);
+      if(stock[p.id]===0){
+        const row=document.getElementById('item-row-'+p.id);
+        if(row){
+          row.classList.add('item-soldout');
+          row.querySelectorAll('.qbtn').forEach(b=>b.disabled=true);
+        }
+      }
+    }
+  });
+
+  await sendToGAS({
+    receiptNo:num,
+    timestamp:new Date().toLocaleString('ja-JP'),
+    isTest:isTest,
+    total:total,
+    items:lines.map(([name,price])=>({name,price}))
+  });
+
+  document.getElementById('rcpt-no').textContent='No.'+num;
+  document.getElementById('rcpt-total').textContent='合計 ¥'+total.toLocaleString();
+  document.getElementById('rcpt-test-badge').innerHTML=isTest?'<div class="rcpt-test">テスト入力</div>':'';
+  document.getElementById('rcpt-items').innerHTML=lines.map(([a,b])=>`<div class="rcpt-row"><span>${a}</span><span>${b}</span></div>`).join('');
+  document.getElementById('form-screen').style.display='none';
+  document.getElementById('complete-screen').style.display='block';
+});
+
+document.getElementById('edit-btn').addEventListener('click',()=>{
+  if(lastOrderQty){
+    allProducts.forEach(p=>{
+      if(lastOrderQty[p.id]>0&&!p.soldOut){
+        stock[p.id]+=lastOrderQty[p.id];
+      }
+    });
+    receiptCount--;
+    lastOrderQty=null;
+  }
+  document.getElementById('form-screen').style.display='block';
+  document.getElementById('complete-screen').style.display='none';
+  updateUI();
+});
+
+document.getElementById('reset-btn').addEventListener('click',()=>{
+  allProducts.forEach(p=>qty[p.id]=0);
+  document.querySelectorAll('.qnum').forEach(el=>el.textContent='0');
+  updateUI();
+  document.getElementById('form-screen').style.display='block';
+  document.getElementById('complete-screen').style.display='none';
+});
+
+updateUI();
+</script>
+</body>
+</html>
